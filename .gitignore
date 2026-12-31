@@ -1,0 +1,6 @@
+/ELF/
+/HBC/
+/obj/
+/build/
+*.dol
+*.elf
