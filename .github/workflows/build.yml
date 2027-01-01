@@ -21,7 +21,9 @@ jobs:
           path: GRRLIB-nebiun
 
       - name: Build and install GRRLIB
+        shell: bash
         run: |
+          set +e
           echo "DEVKIT_HOME=$DEVKITPRO"
           find "$DEVKITPRO" -name 'freetype2.pc'
           target="${DEVKITPRO}/portlibs/ppc/lib/pkgconfig/freetype2.pc"
