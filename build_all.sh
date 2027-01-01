@@ -33,14 +33,15 @@ fi
 
 # Build native tools
 echo "Building native tools"
-real_gcc="/opt/bin/x86_64-w64-mingw32-gcc.exe"
 mkdir -p tools
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
+		real_gcc="/opt/bin/x86_64-w64-mingw32-gcc.exe"
         exe=".exe"
         ;;
     *)
+		real_gcc="gcc"
         exe=""
         ;;
 esac
