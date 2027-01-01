@@ -18,8 +18,15 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: nebiun/GRRLIB
-          path: GRRLIB-src
+          path: GRRLIB-nebiun
 
       - name: Build and install GRRLIB
         run: |
-          make -C GRRLIB-src/GRRLIB clean all install
+          cwd=$(pwd)
+          cd GRRLIB-nebiun/grrlib
+          make uninstall
+          make clean
+          make
+          make install
+          cd "${cwd}"
+
