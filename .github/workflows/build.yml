@@ -22,11 +22,12 @@ jobs:
 
       - name: Build and install GRRLIB
         run: |
-          cwd=$(pwd)
-          cd GRRLIB-nebiun/grrlib
-          make uninstall
-          make clean
-          make
-          make install
-          cd "${cwd}"
+          pacman -Qe | grep ppc
+          # cwd=$(pwd)
+          # cd GRRLIB-nebiun/grrlib
+          # make uninstall
+          # make clean
+          # make
+          # make install
+          # cd "${cwd}"
 
