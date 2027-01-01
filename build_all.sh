@@ -47,7 +47,7 @@ case "$(uname -s)" in
 esac
 
 "${real_gcc}" -O2 -o "tools/file2str${exe}" -static  src/build/file2str.c || exit 1
-"${real_gcc}" -O2 -o "tools/png2bdc${exe}"  -static  src/build/png2bdc.c -lpng -lz || exit 1
+"${real_gcc}" -O2 -o "tools/png2bdc${exe}"  -static  src/build/png2bdc.c -lpng -lz -lm || exit 1
 "${real_gcc}" -O2 -o "tools/m68kmake${exe}" -static  src/emu/cpu/m68000/m68kmake.c || exit 1
 "${real_gcc}" -O2 -o "tools/tmsmake${exe}"  -static -Isrc/osd src/emu/cpu/tms57002/tmsmake.c || exit 1
 
