@@ -22,13 +22,15 @@ jobs:
 
       - name: Build and install GRRLIB
         run: |
-          target="$DEVKITPRO/portlibs/ppc/lib/pkgconfig/freetype2.pc"
+          echo "DEVKIT_HOME=$DEVKITPRO"
+          find "$DEVKITPRO" -name 'freetype2.pc'
+          target="${DEVKITPRO}/portlibs/ppc/lib/pkgconfig/freetype2.pc"
           grep -q libbrotlicommon "${target}"
           if [[ $? -ne 0 ]]
           then
               sed -i '/^Requires:/ s/libbrotlidec/libbrotlidec, libbrotlicommon/' "${target}"
           fi
-          target="$DEVKITPRO/portlibs/ppc/bin/freetype-config"
+          target="${DEVKITPRO}/portlibs/ppc/bin/freetype-config"
           if [[ ! -x "${target}" ]]
           then
               echo '#!/bin/bash' > "${target}"
