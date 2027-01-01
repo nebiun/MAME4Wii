@@ -190,7 +190,11 @@ ifndef BUILD_EXE
 BUILD_EXE = $(EXE)
 endif
 
+ifneq ($(filter MINGW% MSYS% CYGWIN%,$(shell uname -s)),)
 CCEXE = .exe
+else
+CCEXE =
+endif
 
 # compiler, linker and utilities
 AR  = @$(PREFIX)ar
