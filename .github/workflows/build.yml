@@ -6,37 +6,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     container:
       image: devkitpro/devkitppc:latest
 
     steps:
       - name: Checkout MAME4Wii
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
-      - name: Check build environment
+      - name: Checkout GRRLIB
+        uses: actions/checkout@v7
+        with:
+          repository: nebiun/GRRLIB
+          path: GRRLIB-src
+
+      - name: Build and install GRRLIB
         run: |
-          echo "=== DEVKITPPC BIN ==="
-          ls -la "$DEVKITPPC/bin"
-          echo "=== PATH ==="
-          echo "$PATH"
-          echo "=== SYSTEM ==="
-          uname -a
-
-          echo "=== DEVKITPRO ==="
-          echo "DEVKITPRO=$DEVKITPRO"
-          echo "DEVKITPPC=$DEVKITPPC"
-          echo "PORTLIBS=$PORTLIBS"
-          echo "PORTLIBS_PATH=$PORTLIBS_PATH"
-
-          echo "=== COMPILERS ==="
-          gcc --version
-          powerpc-eabi-gcc --version
-
-          echo "=== TOOLS ==="
-          make --version
-          command -v zip
-          command -v elf2dol
-
-          echo "=== LIBRARIES ==="
-          ls -la "$DEVKITPRO/libogc"
-          ls -la "$DEVKITPRO/portlibs/wii"
+          make -C GRRLIB-src/GRRLIB clean all install
