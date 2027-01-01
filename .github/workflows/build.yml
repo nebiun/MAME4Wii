@@ -22,7 +22,7 @@ jobs:
 
       - name: Build and install GRRLIB
         run: |
-          pacman -Qe | grep ppc
+          dkp-pacman -Qe | grep ppc
           # cwd=$(pwd)
           # cd GRRLIB-nebiun/grrlib
           # make uninstall
