@@ -31,6 +31,7 @@ jobs:
           if [[ $? -ne 0 ]]
           then
               sed -i '/^Requires:/ s/libbrotlidec/libbrotlidec, libbrotlicommon/' "${target}"
+              ls -l "${target}"
           fi
           target="${DEVKITPRO}/portlibs/ppc/bin/freetype-config"
           if [[ ! -x "${target}" ]]
@@ -39,6 +40,8 @@ jobs:
               echo 'export PKG_CONFIG_PATH="${PORTLIBS_PATH}/wii/lib/pkgconfig:${PORTLIBS_PATH}/ppc/lib/pkgconfig"' >> "${target}"
               echo 'pkg-config $1 freetype2' >> "${target}"
               echo 'exit $?' >> "${target}"
+              chmod 755 "${target}"
+              ls -l "${target}"
           fi
           cwd=$(pwd)
           cd GRRLIB-nebiun/grrlib
