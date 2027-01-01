@@ -43,6 +43,7 @@ jobs:
               chmod 755 "${target}"
               ls -l "${target}"
           fi
+          set -e
           cwd=$(pwd)
           cd GRRLIB-nebiun/grrlib
           make uninstall
@@ -50,4 +51,9 @@ jobs:
           make
           make install
           cd "${cwd}"
+          
+      - name: Build MAME4Wii
+        shell: bash
+        run: |
+          bash ./build_all.sh
 
