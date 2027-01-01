@@ -51,6 +51,11 @@ jobs:
           make
           make install
           cd "${cwd}"
+       
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpng-dev zlib1g-dev
           
       - name: Build MAME4Wii
         shell: bash
