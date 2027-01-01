@@ -23,6 +23,8 @@ jobs:
       - name: Build and install GRRLIB
         run: |
           dkp-pacman -Qe | grep ppc
+          find "$DEVKITPRO" -name 'freetype2.pc'
+          
           # cwd=$(pwd)
           # cd GRRLIB-nebiun/grrlib
           # make uninstall
