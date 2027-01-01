@@ -15,6 +15,10 @@ jobs:
 
       - name: Check build environment
         run: |
+          echo "=== DEVKITPPC BIN ==="
+          ls -la "$DEVKITPPC/bin"
+          echo "=== PATH ==="
+          echo "$PATH"
           echo "=== SYSTEM ==="
           uname -a
 
