@@ -547,19 +547,19 @@ $(sort $(OBJDIRS)):
 
 $(OBJ)/build/file2str$(CCEXE):
 	mkdir -p $(OBJ)/build
-	cp -t $(OBJ)/build prec-build/file2str$(CCEXE)
+	cp -t $(OBJ)/build tools/file2str$(CCEXE)
 
 $(OBJ)/build/m68kmake$(CCEXE):
-	cp -t $(OBJ)/build prec-build/m68kmake$(CCEXE)
+	cp -t $(OBJ)/build tools/m68kmake$(CCEXE)
 
 $(OBJ)/build/png2bdc$(CCEXE):
-	cp -t $(OBJ)/build prec-build/png2bdc$(CCEXE)
+	cp -t $(OBJ)/build tools/png2bdc$(CCEXE)
 
 $(OBJ)/build/tmsmake$(CCEXE):
-	cp -t $(OBJ)/build prec-build/tmsmake$(CCEXE)
+	cp -t $(OBJ)/build tools/tmsmake$(CCEXE)
 
 $(OBJ)/build/verinfo$(CCEXE):
-	cp -t $(OBJ)/build prec-build/verinfo$(CCEXE)
+	cp -t $(OBJ)/build tools/verinfo$(CCEXE)
 
 #-------------------------------------------------
 # executable targets and dependencies

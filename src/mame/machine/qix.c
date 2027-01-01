@@ -349,7 +349,7 @@ READ8_DEVICE_HANDLER( qixmcu_coin_r )
 {
 	qix_state *state = (qix_state *)device->machine->driver_data;
 
-	logerror("6809:qixmcu_coin_r = %02X\n", state->_68705_port_out[0]);
+//	logerror("6809:qixmcu_coin_r = %02X\n", state->_68705_port_out[0]);
 	return state->_68705_port_out[0];
 }
 
@@ -358,7 +358,7 @@ static WRITE8_DEVICE_HANDLER( qixmcu_coin_w )
 {
 	qix_state *state = (qix_state *)device->machine->driver_data;
 
-	logerror("6809:qixmcu_coin_w = %02X\n", data);
+//	logerror("6809:qixmcu_coin_w = %02X\n", data);
 	/* this is a callback called by pia6821_w(), so I don't need to synchronize */
 	/* the CPUs - they have already been synchronized by qix_pia_w() */
 	state->_68705_port_in[0] = data;
@@ -383,7 +383,7 @@ static WRITE8_DEVICE_HANDLER( qixmcu_coinctrl_w )
 	/* this is a callback called by pia6821_w(), so I don't need to synchronize */
 	/* the CPUs - they have already been synchronized by qix_pia_w() */
 	state->coinctrl = data;
-	logerror("6809:qixmcu_coinctrl_w = %02X\n", data);
+//	logerror("6809:qixmcu_coinctrl_w = %02X\n", data);
 }
 
 
@@ -401,7 +401,7 @@ READ8_HANDLER( qix_68705_portA_r )
 	UINT8 ddr = state->_68705_ddr[0];
 	UINT8 out = state->_68705_port_out[0];
 	UINT8 in = state->_68705_port_in[0];
-	logerror("68705:portA_r = %02X (%02X)\n", (out & ddr) | (in & ~ddr), in);
+//	logerror("68705:portA_r = %02X (%02X)\n", (out & ddr) | (in & ~ddr), in);
 	return (out & ddr) | (in & ~ddr);
 }
 
@@ -439,7 +439,7 @@ WRITE8_HANDLER( qix_68705_portA_w )
 {
 	qix_state *state = (qix_state *)space->machine->driver_data;
 
-	logerror("68705:portA_w = %02X\n", data);
+//	logerror("68705:portA_w = %02X\n", data);
 	state->_68705_port_out[0] = data;
 }
 

@@ -1,245 +1,191 @@
-# hb_launcher — Homebrew Launcher (estratto da USB Loader GX Enhanced)
+# libMame4Wii
 
-Libreria statica C per il lancio di file homebrew (`.dol` / `.elf`) su Wii,
-estratta da USB Loader GX Enhanced.
+Libreria statica C/C++ per Wii usata da MAME4Wii. Contiene il codice necessario
+per avviare binari DOL/ELF, gestire il ritorno ai canali Homebrew e salvare le
+opzioni specifiche di MAME4Wii.
 
-## Struttura
+## Contenuto della directory
 
-```
-hb_launcher/
+```text
+libMame4Wii/
 ├── include/
-│   ├── BootHomebrew.h   — API pubblica di lancio
-│   └── lstub.h          — API stub HBC (ritorno al canale dopo l'uscita)
+│   ├── libMame4Wii.h    Header principale per MAME4Wii
+│   ├── BootHomebrew.h   API di lancio dei programmi
+│   └── lstub.h          API dello stub HBC
 ├── source/
-│   ├── BootHomebrew.c   — Motore di lancio principale (RunAppbooter)
-│   └── lstub.c          — Stub HBC / meccanismo "return to"
+│   ├── BootHomebrew.c   Lettura DOL/ELF e lancio con app_booter
+│   ├── lstub.c          Installazione e configurazione dello stub HBC
+│   └── mame4wii_opt.c   Caricamento e salvataggio delle opzioni
 ├── data/
-│   ├── app_booter.bin   — Booter PPC standalone (parsing DOL/ELF + jump)
-│   └── stub.bin         — Stub HBC caricato a 0x80001800
-├── lib/
-│   └── libhblauncher.a  — Archivio statico prodotto dal build
-└── Makefile
+│   ├── app_booter.bin   Booter binario generato per PPC
+│   └── stub.bin         Stub per il ritorno ai canali Wii
+├── build/
+│   └── *.o, *.d, *.h     File intermedi generati dal build
+├── Makefile
+└── README.md
 ```
 
-## Come funziona
+Il risultato del build viene copiato in `lib/libMame4Wii.a`. Il Makefile contiene
+anche i target `install` e `uninstall` per devkitPPC/libogc.
 
+## Funzionalità
+
+### Avvio di DOL/ELF
+
+`RunDol()` legge un file DOL o ELF, lo copia a `0x92000000`, installa
+`app_booter.bin` a `0x93000000` e trasferisce il controllo al booter.
+La struttura `__argv` viene costruita a `0x93200000` per i formati DOL/ELF
+standard.
+
+Prima del salto vengono eseguite queste operazioni:
+
+1. ricaricamento di IOS 58 quando necessario;
+2. flush e invalidazione delle cache;
+3. installazione dello stub HBC;
+4. selezione di un title ID valido per il ritorno;
+5. disconnessione dei Wiimote e arresto di WPAD;
+6. reset/shutdown del sistema e avvio del booter.
+
+Il formato è considerato speciale in due casi:
+
+- DollZ: firma `0x3C` a offset `0x100`;
+- ELF speciale: intestazione ELF con campo `e_entry` pari a zero.
+
+Per questi formati non viene costruita la struttura `__argv`.
+
+### Argomenti
+
+Quando `argc <= 0` o `argv == NULL`, `RunDol()` crea automaticamente un
+`argv[0]` contenente il percorso del file. Quando vengono forniti argomenti,
+vengono passati così come sono e il chiamante deve preparare il proprio
+`argv`, come avviene nel menu di MAME4Wii.
+
+```c
+#include <libMame4Wii.h>
+
+const char *args[2];
+args[0] = "mame4wii";
+args[1] = "rom.zip";
+
+int result = RunDol("sd:/apps/mame4wii/boot.dol", 2, args);
 ```
-BootHomebrew(path)  /  BootHomebrewFromMem()
-        │
-        └─► RunAppbooter()
-                ├─ Ricarica IOS 58
-                ├─ Flush cache del binario homebrew (0x92000000)
-                ├─ Copia app_booter.bin a 0x93000000
-                ├─ Costruisce struct __argv a 0x93200000 (DOL/ELF standard)
-                ├─ loadStub() → copia stub.bin a 0x80001800
-                ├─ Set_Stub(returnTo(0)) → configura il title di ritorno
-                ├─ SYS_ResetSystem / IRQ_Disable / __exception_closeall
-                └─ Salta a 0x93000000 → app_booter esegue il .dol/.elf
+
+Se `RunDol()` restituisce `-1`, il file non è stato aperto o letto
+correttamente. Un avvio riuscito normalmente non torna al chiamante.
+
+### Ritorno all'Homebrew Channel
+
+Lo stub viene copiato a `0x80001800`. `returnTo()` cerca il primo title ID
+installato nel seguente ordine:
+
+1. UNEO;
+2. ULNR;
+3. IDCL;
+4. HBC, HBC "LULZ", HBC 1.0.7, "JODI" o "HAXX";
+5. Menu di sistema Wii.
+
+Con `onlyHBC != 0`, `returnTo()` ignora UNEO, ULNR e IDCL e considera soltanto
+le varianti HBC.
+
+### Opzioni MAME4Wii
+
+Le opzioni vengono salvate nel file `mame4wii.ini`, nella directory di lavoro
+corrente. Alla prima apertura viene creato un file con i valori predefiniti.
+
+```c
+mame4wii_opt_t *options = mame4wii_opt_load();
+
+options->n_inputs        = 2;
+options->f_gamecube_pad  = 0;
+options->f_wiimote_joy   = 1;
+options->f_nunchuck_joy  = 0;
+options->f_ir_pointer    = 1;
+
+int result = mame4wii_opt_save();
 ```
 
-## Layout di memoria
+Campi disponibili:
 
-| Indirizzo    | Contenuto                          |
-|--------------|------------------------------------|
-| `0x80001800` | stub HBC (`stub.bin`)              |
-| `0x92000000` | binario homebrew da eseguire       |
-| `0x93000000` | `app_booter.bin`                   |
-| `0x93200000` | struttura `__argv`                 |
+| Campo | Significato |
+|-------|-------------|
+| `reserved` | Firma interna `0xC0DE`; deve essere invariata |
+| `n_inputs` | Numero di Wiimote/joypad da gestire |
+| `f_gamecube_pad` | Sostituisce Wiimote/Nunchuck con GameCube PAD |
+| `f_wiimote_joy` | Usa il D-pad del Wiimote per assi rotazionali |
+| `f_nunchuck_joy` | Assegna tutti i controlli al Nunchuck |
+| `f_ir_pointer` | Abilita/disabilita l'input IR del Wiimote |
+
+`mame4wii_opt_save()` restituisce `0` in caso di successo e `-1` in caso di
+errore. Se `reserved` non è `0xC0DE`, imposta `errno` a `EINVAL`.
 
 ## API pubblica
 
-### BootHomebrew.h
+Includere `libMame4Wii.h` per l'interfaccia principale.
 
 ```c
-// Carica un .dol/.elf dal filesystem e lo avvia.
-// Aggiunge automaticamente il filepath come primo argomento argv.
-int  BootHomebrew(const char *filepath);
+int RunDol(const char *path, int argc, const char **argv);
+const char *get_hblauncher_version(void);
 
-// Avvia il binario già presente nel buffer interno (caricato via CopyHomebrewMemory).
-int  BootHomebrewFromMem(void);
-
-// Copia un blocco di dati nel buffer homebrew a partire dall'offset pos.
-int  CopyHomebrewMemory(u8 *data, u32 pos, u32 len);
-
-// Aggiunge un argomento argv (stringa null-terminated).
-void AddBootArgument(const char *argv);
-
-// Aggiunge un argomento argv con lunghezza esplicita.
-void AddBootArgumentN(const char *argv, unsigned int size);
-
-// Resetta il buffer homebrew e svuota la lista argomenti.
-void FreeHomebrewBuffer(void);
+mame4wii_opt_t *mame4wii_opt_load(void);
+int mame4wii_opt_save(void);
 ```
 
-### lstub.h
+La versione restituita da `get_hblauncher_version()` è `7.0`.
+
+Le API legacy più specifiche sono dichiarate separatamente:
 
 ```c
-// Carica stub.bin in RAM a 0x80001800.
+// BootHomebrew.h
+int  BootHomebrew(const char *filepath);
+int  BootHomebrewFromMem(void);
+int  CopyHomebrewMemory(u8 *data, u32 pos, u32 len);
+void AddBootArgument(const char *argv);
+void AddBootArgumentN(const char *argv, unsigned int size);
+void FreeHomebrewBuffer(void);
+
+// lstub.h
 void loadStub(void);
-
-// Restituisce 1 se lo stub è disponibile (firma "STUBHAXX" a 0x80001804).
 u8   hbcStubAvailable(void);
-
-// Imposta il title ID di ritorno nello stub.
-// Ritorna: 1 = ok, 0 = stub non disponibile, -69 = title non installato.
 s32  Set_Stub(u64 reqID);
-
-// Restituisce il primo title ID disponibile verso cui tornare.
-// Priorità: UNEO → ULNR → IDCL → HBC (varie versioni) → System Menu.
-// onlyHBC != 0 salta UNEO/ULNR/IDCL e considera solo le varianti HBC.
 u64  returnTo(int onlyHBC);
 ```
 
-## Formati supportati
+Le costanti Title ID disponibili in `libMame4Wii.h` sono:
 
-- **DOL standard** — con costruzione di `__argv`
-- **ELF standard** — con costruzione di `__argv`
-- **DollZ** (DOL compresso, firma `0x3C` a offset `0x100`) — senza `__argv`
-- **ELF speciale** (senza `e_entry`) — senza `__argv`
+- `HBL_TID_UNEO`
+- `HBL_TID_ULNR`
+- `HBL_TID_IDCL`
+- `HBL_TID_HBC`
+- `HBL_TID_LULZ`
+- `HBL_TID_HBC107`
+- `HBL_TID_JODI`
+- `HBL_TID_HAXX`
+- `HBL_TID_SYSMENU`
 
-## Title ID di ritorno supportati
+## Layout di memoria
 
-| Costante     | Title ID             | Descrizione                  |
-|--------------|----------------------|------------------------------|
-| `TID_UNEO`   | `0001000155 4E454F`  | UNEO forwarder (priorità 1)  |
-| `TID_ULNR`   | `00010001554C4E52`   | ULNR forwarder               |
-| `TID_IDCL`   | `000100014944434C`   | IDCL forwarder               |
-| `TID_OHBC`   | `000100014F484243`   | HBC versione attuale         |
-| `TID_LULZ`   | `000100014C554C5A`   | HBC versione "LULZ"          |
-| `TID_107`    | `00010001AF1BF516`   | HBC versione 1.0.7           |
-| `TID_JODI`   | `000100014A4F4449`   | HBC versione "JODI"          |
-| `TID_HAXX`   | `0001000148415858`   | HBC versione "HAXX"          |
-| `TID_SYSMENU`| `0000000100000002`   | Menu di sistema Wii          |
+| Indirizzo | Contenuto |
+|-----------|-----------|
+| `0x80001800` | Stub HBC |
+| `0x92000000` | DOL/ELF caricato da eseguire |
+| `0x93000000` | `app_booter.bin` |
+| `0x93200000` | Struttura `__argv` |
 
 ## Build
 
 Prerequisiti:
-- devkitPPC + libogc installati
-- `DEVKITPPC` e `DEVKITPRO` impostati nell'ambiente MSYS2
+
+- devkitPPC;
+- libogc;
+- `DEVKITPPC` impostato nell'ambiente.
 
 ```bash
-make        # produce lib/libhblauncher.a
-make clean  # rimuove build/ e lib/
+make
+make clean
+make install
+make uninstall
 ```
 
-## Integrazione nel proprio progetto
-
-Nel Makefile del progetto aggiungere:
-
-```makefile
-LIBS    += -lhblauncher
-LIBDIRS += <percorso>/hb_launcher/lib
-INCLUDE += -iquote <percorso>/hb_launcher/include
-```
-
-## Dipendenze libogc
-
-- `IOS_GetVersion`, `IOS_ReloadIOS`
-- `DCFlushRange`, `ICInvalidateRange`
-- `IRQ_Disable`, `IRQ_Restore`
-- `SYS_ResetSystem`
-- `ES_GetNumTicketViews`
-- `__exception_closeall` (simbolo assembler interno libogc)
-
-## Esempio: self-relaunch con contatore progressivo
-
-L'homebrew legge il contatore da `argv[1]` (passato al lancio precedente),
-lo incrementa, lo mostra a schermo e rilancia se stesso passando il nuovo valore.
-Al primo avvio `argc < 2` quindi il contatore parte da 0.
-
-```c
-/*
- * main.c — esempio self-relaunch con contatore progressivo
- *
- * argv[0] = "sd:/apps/miaapp/boot.dol"  (aggiunto automaticamente da BootHomebrew)
- * argv[1] = "<n>"                        (contatore, passato esplicitamente)
- */
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-
-#include <gccore.h>
-#include <wiiuse/wpad.h>
-
-#include <hblauncher.h>
-
-#define APP_PATH  "sd:/apps/miaapp/boot.dol"
-
-/* Inizializzazione minimale video + input */
-static void *xfb = NULL;
-static GXRModeObj *rmode = NULL;
-
-static void init_video(void)
-{
-    VIDEO_Init();
-    rmode = VIDEO_GetPreferredMode(NULL);
-    xfb   = MEM_K0_TO_K1(SYS_AllocateFramebuffer(rmode));
-    console_init(xfb, 20, 20, rmode->fbWidth, rmode->xfbHeight,
-                 rmode->fbWidth * VI_DISPLAY_PIX_SZ);
-    VIDEO_Configure(rmode);
-    VIDEO_SetNextFramebuffer(xfb);
-    VIDEO_SetBlack(FALSE);
-    VIDEO_Flush();
-    VIDEO_WaitVSync();
-}
-
-int main(int argc, char *argv[])
-{
-    init_video();
-    WPAD_Init();
-
-    /* Legge il contatore dall'argomento precedente, oppure parte da 0 */
-    int counter = (argc >= 2) ? atoi(argv[1]) : 0;
-
-    printf("\n  hblauncher self-relaunch demo\n");
-    printf("  --------------------------------\n");
-    printf("  Contatore: %d\n\n", counter);
-    printf("  [A]  Rilancia (counter = %d)\n", counter + 1);
-    printf("  [HOME] Esci\n\n");
-
-    while (1)
-    {
-        WPAD_ScanPads();
-        u32 held = WPAD_ButtonsDown(0);
-
-        if (held & WPAD_BUTTON_A)
-        {
-            /* Prepara il nuovo contatore come stringa */
-            char count_str[16];
-            snprintf(count_str, sizeof(count_str), "%d", counter + 1);
-
-            /* argv[0] viene aggiunto automaticamente da BootHomebrew();
-             * aggiungiamo solo il contatore come argv[1]             */
-            AddBootArgument(count_str);
-
-            /* Rilancia se stesso — da qui non si torna */
-            BootHomebrew(APP_PATH);
-
-            /* Raggiunto solo se BootHomebrew fallisce (file non trovato) */
-            printf("  ERRORE: impossibile aprire %s\n", APP_PATH);
-        }
-
-        if (held & WPAD_BUTTON_HOME)
-            break;
-
-        VIDEO_WaitVSync();
-    }
-
-    return 0;
-}
-```
-
-### Note
-
-- `BootHomebrew()` aggiunge automaticamente `APP_PATH` come `argv[0]`;
-  il contatore viene passato come `argv[1]` tramite `AddBootArgument()`.
-- Il prefisso `counter=` rende il parsing robusto indipendentemente
-  dall'ordine degli argomenti, che può variare tra launcher diversi.
-- Prima del salto al booter, la libreria disconnette esplicitamente tutti
-  i Wiimote e chiama `WPAD_Shutdown()` in modo che il processo rilanciato
-  possa reinizializzare WPAD da zero con `WPAD_Init()`.
-- Il chiamante deve attendere `WPAD_GetStatus() == WPAD_STATE_ENABLED`
-  prima di leggere i tasti, perché `WPAD_Init()` è asincrono.
-- Per contatori che sopravvivono a un power-off, salvare su SD.
+`make` produce `libMame4Wii.a` nella directory `lib/`. `make clean` rimuove
+`build/`, gli archivi generati e `lib/`. `make install` copia la libreria e
+`include/libMame4Wii.h` negli standard directory portlib Wii.

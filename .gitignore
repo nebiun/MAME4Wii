@@ -2,5 +2,8 @@
 /HBC/
 /obj/
 /build/
+/tools/
+src/libMame4Wii/lib/libMame4Wii.a
+src/libMame4Wii/libMame4Wii.a
 *.dol
 *.elf

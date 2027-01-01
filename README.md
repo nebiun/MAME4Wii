@@ -8,7 +8,8 @@ and on version 1.35 of MAME4Wii (<https://github.com/nebiun/MAME4Wii_1.35.x>).
 To compile this version, you need my modified version of GRRLIB (<https://github.com/nebiun/GRRLIB>).
 
 ## HOW TO COMPILE
-Run **./build_all.sh** without any arguments
+First, run **./msys2_config.sh** to configure your environment.
+Then run **./build_all.sh** without any arguments.
 
 
 ## CREDITS

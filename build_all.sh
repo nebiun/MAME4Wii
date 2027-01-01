@@ -31,11 +31,29 @@ then
 	shift
 fi
 
+# Build native tools
+echo "Building native tools"
+real_gcc="/opt/bin/x86_64-w64-mingw32-gcc.exe"
+mkdir -p tools
+
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        exe=".exe"
+        ;;
+    *)
+        exe=""
+        ;;
+esac
+
+"${real_gcc}" -O2 -o "tools/file2str${exe}" -static  src/build/file2str.c || exit 1
+"${real_gcc}" -O2 -o "tools/png2bdc${exe}"  -static  src/build/png2bdc.c -lpng -lz || exit 1
+"${real_gcc}" -O2 -o "tools/m68kmake${exe}" -static  src/emu/cpu/m68000/m68kmake.c || exit 1
+"${real_gcc}" -O2 -o "tools/tmsmake${exe}"  -static -Isrc/osd src/emu/cpu/tms57002/tmsmake.c || exit 1
 
 # Library 
 echo "Make Mame4Wii library"
-make uninstall >& /dev/null
 cd src/libMame4Wii
+make uninstall >& /dev/null
 make clean
 make
 if [[ $? -eq 0 ]]
@@ -112,7 +130,7 @@ then
 
 	echo '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'  > ${hbc_apps}/meta.xml
 	echo '<app version="'${m4w_version}'">'							>> ${hbc_apps}/meta.xml
-	echo "	<name>${hbc_appname}/name>"							    >> ${hbc_apps}/meta.xml
+	echo "	<name>${hbc_appname}</name>"							    >> ${hbc_apps}/meta.xml
 	echo '	<coder>Nebiun</coder>'									>> ${hbc_apps}/meta.xml
 	echo '	<version>'${m4w_version}'(MAME 0.136s)</version>'		>> ${hbc_apps}/meta.xml
 	echo '	<release_date>'${now}'</release_date>'					>> ${hbc_apps}/meta.xml
@@ -150,7 +168,8 @@ then
 		cp -f mame4wii_snap/* ${hbc_mamesnap}/.
 		cd mame4wii_snap
 		rm -f "${cwd}/${hbc_home}/${hbc_appname}_snap.zip"
-		zip -r "${cwd}/${hbc_home}/${hbc_appname}.zip" *.png
+		zip -r "${cwd}/${hbc_home}/${hbc_appname}_snap.zip" *.png
 		cd ${cwd}
 	fi
 fi
+exit 0

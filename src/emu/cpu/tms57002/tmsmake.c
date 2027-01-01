@@ -939,7 +939,7 @@ static void clear(void)
   clear_cat(cat2, 0x80);
   clear_cat(cat3, 0x80);
 }
-#if 0
+
 int main(int argc, char *argv[])
 {
   if(argc != 3) {
@@ -957,4 +957,3 @@ int main(int argc, char *argv[])
 
   return 0;
 }
-#endif

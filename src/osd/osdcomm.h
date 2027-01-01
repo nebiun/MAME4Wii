@@ -239,7 +239,7 @@ __extension__ typedef signed long long		INT64;
 #define LITTLE_ENDIANIZE_INT64(x)	(FLIPENDIAN_INT64(x))
 #endif /* LSB_FIRST */
 
-#ifndef _WIIMAME_H_
+#ifdef OSD_MEMORY_BUFFERS
 /* Wrappers */
 #ifdef malloc
 #undef malloc
