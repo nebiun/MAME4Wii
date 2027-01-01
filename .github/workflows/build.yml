@@ -22,13 +22,13 @@ jobs:
 
       - name: Build and install GRRLIB
         run: |
+          find "$DEVKITPRO" -name 'freetype2.pc'
           target="/opt/devkitPro/portlibs/ppc/lib/pkgconfig/freetype2.pc"
           grep -q libbrotlicommon "${target}"
           if [[ $? -ne 0 ]]
           then
               sed -i '/^Requires:/ s/libbrotlidec/libbrotlidec, libbrotlicommon/' "${target}"
           fi
-
           target="/opt/devkitpro/portlibs/ppc/bin/freetype-config"
           if [[ ! -x "${target}" ]]
           then
@@ -37,8 +37,7 @@ jobs:
               echo 'pkg-config $1 freetype2' >> "${target}"
               echo 'exit $?' >> "${target}"
           fi
-
-          
+  
           # cwd=$(pwd)
           # cd GRRLIB-nebiun/grrlib
           # make uninstall
