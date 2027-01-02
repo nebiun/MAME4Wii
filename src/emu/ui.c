@@ -1229,7 +1229,12 @@ static UINT32 handler_ingame(running_machine *machine, UINT32 state)
 
 	/* handle a save snapshot request */
 	if (ui_input_pressed(machine, IPT_UI_SNAPSHOT))
+	{
 		video_save_active_screen_snapshots(machine);
+#ifdef __WII__
+		popmessage("Snapshot requested");
+#endif
+	}
 
 	/* toggle pause */
 	if (ui_input_pressed(machine, IPT_UI_PAUSE))
@@ -1253,6 +1258,7 @@ static UINT32 handler_ingame(running_machine *machine, UINT32 state)
 		cheat_set_global_enable(machine, !cheat_get_global_enable(machine));
 
 	/* toggle movie recording */
+#ifndef __WII__
 	if (ui_input_pressed(machine, IPT_UI_RECORD_MOVIE))
 	{
 		if (!video_mng_is_movie_active(machine))
@@ -1266,6 +1272,7 @@ static UINT32 handler_ingame(running_machine *machine, UINT32 state)
 			popmessage("REC STOP");
 		}
 	}
+#endif
 
 	/* toggle profiler display */
 	if (ui_input_pressed(machine, IPT_UI_SHOW_PROFILER))

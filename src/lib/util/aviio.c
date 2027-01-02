@@ -39,6 +39,7 @@
 
 #include "aviio.h"
 
+#ifndef __WII__
 
 /***************************************************************************
     CONSTANTS
@@ -2897,3 +2898,4 @@ static void printf_chunk_recursive(avi_file *file, avi_chunk *container, int ind
 	if (avierr != AVIERR_END)
 		printf("[chunk error %d]\n", avierr);
 }
+#endif

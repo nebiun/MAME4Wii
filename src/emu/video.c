@@ -15,7 +15,9 @@
 #include "debugger.h"
 #include "rendutil.h"
 #include "ui.h"
+#ifndef __WII__
 #include "aviio.h"
+#endif
 
 #include "snap.lh"
 
@@ -42,6 +44,8 @@
 #define MAX_VBLANK_CALLBACKS		(10)
 #define DEFAULT_FRAME_RATE			60
 #define DEFAULT_FRAME_PERIOD		ATTOTIME_IN_HZ(DEFAULT_FRAME_RATE)
+#define SNAPSHOT_WIDTH				224
+#define SNAPSHOT_HEIGHT				168
 
 
 
@@ -132,12 +136,14 @@ struct _video_global
 	INT32					snap_width;				/* width of snapshots (0 == auto) */
 	INT32					snap_height;			/* height of snapshots (0 == auto) */
 
+#ifndef __WII__
 	/* movie recording */
 	mame_file *				mngfile;				/* handle to the open movie file */
 	avi_file *				avifile;				/* handle to the open movie file */
 	attotime				movie_frame_period;		/* period of a single movie frame */
 	attotime				movie_next_frame_time;	/* time of next frame */
 	UINT32					movie_frame;			/* current movie frame number */
+#endif
 };
 
 
@@ -195,12 +201,14 @@ static void recompute_speed(running_machine *machine, attotime emutime);
 static void update_refresh_speed(running_machine *machine);
 
 /* screen snapshots */
-static void create_snapshot_bitmap(const device_config *screen);
+static void create_snapshot_bitmap(const device_config *screen, INT32 width, INT32 height);
 static file_error mame_fopen_next(running_machine *machine, const char *pathoption, const char *extension, mame_file **file);
 
 /* movie recording */
+#ifndef __WII__
 static void video_mng_record_frame(running_machine *machine);
 static void video_avi_record_frame(running_machine *machine);
+#endif
 
 /* burn-in generation */
 static void video_update_burnin(running_machine *machine);
@@ -307,7 +315,9 @@ INLINE int original_speed_setting(void)
 
 void video_init(running_machine *machine)
 {
+#ifndef __WII__
 	const char *filename;
+#endif
 	const char *viewname;
 
 	/* validate */
@@ -363,6 +373,7 @@ void video_init(running_machine *machine)
 		global.snap_width = global.snap_height = 0;
 
 	/* start recording movie if specified */
+#ifndef __WII__
 	filename = options_get_string(mame_options(), OPTION_MNGWRITE);
 	if (filename[0] != 0)
 		video_mng_begin_recording(machine, filename);
@@ -370,6 +381,7 @@ void video_init(running_machine *machine)
 	filename = options_get_string(mame_options(), OPTION_AVIWRITE);
 	if (filename[0] != 0)
 		video_avi_begin_recording(machine, filename);
+#endif
 
 	/* if no screens, create a periodic timer to drive updates */
 	if (machine->primary_screen == NULL)
@@ -393,8 +405,10 @@ static void video_exit(running_machine *machine)
 	assert(machine->config != NULL);
 
 	/* stop recording any movie */
+#ifndef __WII__
 	video_mng_end_recording(machine);
 	video_avi_end_recording(machine);
+#endif
 
 	/* free all the graphics elements */
 	for (i = 0; i < MAX_GFX_ELEMENTS; i++)
@@ -1094,7 +1108,11 @@ static STATE_POSTLOAD( video_screen_postload )
 {
 	const device_config *screen = (const device_config *)param;
 	realloc_screen_bitmaps(screen);
+#ifdef __WII__
+	(void)machine;
+#else
 	global.movie_next_frame_time = timer_get_time(machine);
+#endif
 }
 
 
@@ -1399,8 +1417,10 @@ static int finish_screen_updates(running_machine *machine)
 	/* update our movie recording and burn-in state */
 	if (!mame_is_paused(machine))
 	{
+#ifndef __WII__
 		video_mng_record_frame(machine);
 		video_avi_record_frame(machine);
+#endif
 		video_update_burnin(machine);
 	}
 
@@ -2007,7 +2027,7 @@ void video_screen_save_snapshot(running_machine *machine, const device_config *s
 	assert(fp != NULL);
 
 	/* create the bitmap to pass in */
-	create_snapshot_bitmap(screen);
+	create_snapshot_bitmap(screen, SNAPSHOT_WIDTH, SNAPSHOT_HEIGHT);
 
 	/* add two text entries describing the image */
 	sprintf(text, APPNAME " %s", build_version);
@@ -2073,10 +2093,9 @@ void video_save_active_screen_snapshots(running_machine *machine)
     given screen
 -------------------------------------------------*/
 
-static void create_snapshot_bitmap(const device_config *screen)
+static void create_snapshot_bitmap(const device_config *screen, INT32 width, INT32 height)
 {
 	const render_primitive_list *primlist;
-	INT32 width, height;
 	int view_index;
 
 	/* select the appropriate view in our dummy target */
@@ -2088,8 +2107,11 @@ static void create_snapshot_bitmap(const device_config *screen)
 	}
 
 	/* get the minimum width/height and set it on the target */
-	width = global.snap_width;
-	height = global.snap_height;
+	if (width == 0 || height == 0)
+	{
+		width = global.snap_width;
+		height = global.snap_height;
+	}
 	if (width == 0 || height == 0)
 		render_target_get_minimum_size(global.snap_target, &width, &height);
 	render_target_set_bounds(global.snap_target, width, height, 0);
@@ -2119,7 +2141,11 @@ static void create_snapshot_bitmap(const device_config *screen)
 
 static file_error mame_fopen_next(running_machine *machine, const char *pathoption, const char *extension, mame_file **file)
 {
+#ifdef __WII__
+	const char *snapname = "%g";
+#else
 	const char *snapname = options_get_string(mame_options(), OPTION_SNAPNAME);
+#endif
 	astring *snapstr = astring_alloc();
 	astring *fname = astring_alloc();
 	file_error filerr;
@@ -2185,6 +2211,8 @@ static file_error mame_fopen_next(running_machine *machine, const char *pathopti
     MNG MOVIE RECORDING
 ***************************************************************************/
 
+#ifndef __WII__
+
 /*-------------------------------------------------
     video_mng_is_movie_active - return true if a
     MNG movie is currently being recorded
@@ -2217,7 +2245,7 @@ void video_mng_begin_recording(running_machine *machine, const char *name)
 		state = get_safe_token(machine->primary_screen);
 
 	/* create a snapshot bitmap so we know what the target size is */
-	create_snapshot_bitmap(NULL);
+	create_snapshot_bitmap(NULL, 0, 0);
 
 	/* create a new movie file and start recording */
 	if (name != NULL)
@@ -2276,7 +2304,7 @@ static void video_mng_record_frame(running_machine *machine)
 		profiler_mark_start(PROFILER_MOVIE_REC);
 
 		/* create the bitmap */
-		create_snapshot_bitmap(NULL);
+		create_snapshot_bitmap(NULL, 0, 0);
 
 		/* loop until we hit the right time */
 		while (attotime_compare(global.movie_next_frame_time, curtime) <= 0)
@@ -2341,7 +2369,7 @@ void video_avi_begin_recording(running_machine *machine, const char *name)
 		state = get_safe_token(machine->primary_screen);
 
 	/* create a snapshot bitmap so we know what the target size is */
-	create_snapshot_bitmap(NULL);
+	create_snapshot_bitmap(NULL, 0, 0);
 
 	/* build up information about this new movie */
 	info.video_format = 0;
@@ -2417,7 +2445,7 @@ static void video_avi_record_frame(running_machine *machine)
 		profiler_mark_start(PROFILER_MOVIE_REC);
 
 		/* create the bitmap */
-		create_snapshot_bitmap(NULL);
+		create_snapshot_bitmap(NULL, 0, 0);
 
 		/* loop until we hit the right time */
 		while (attotime_compare(global.movie_next_frame_time, curtime) <= 0)
@@ -2465,6 +2493,7 @@ void video_avi_add_sound(running_machine *machine, const INT16 *sound, int numsa
 	}
 }
 
+#endif
 
 
 /***************************************************************************

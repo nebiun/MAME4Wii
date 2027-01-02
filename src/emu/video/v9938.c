@@ -91,12 +91,13 @@ static V9938 *vdp = NULL;
 #define V9938_MODE_TEXT2	(9)
 #define V9938_MODE_UNKNOWN	(10)
 
-
+#ifdef MAME_DEBUG
 static const char *const v9938_modes[] = {
 	"TEXT 1", "MULTICOLOR", "GRAPHIC 1", "GRAPHIC 2", "GRAPHIC 3",
 	"GRAPHIC 4", "GRAPHIC 5", "GRAPHIC 6", "GRAPHIC 7", "TEXT 2",
 	"UNKNOWN"
 };
+#endif
 
 static void v9938_register_write (running_machine *machine, int reg, int data);
 static void v9938_update_command (void);
@@ -2438,11 +2439,13 @@ static UINT8 v9938_vdp_to_cpu (void)
 /*************************************************************/
 static void ReportVdpCommand(register UINT8 Op)
 {
+#ifdef MAME_DEBUG
 	static const char *const Ops[16] =
 	{
 		"SET ","AND ","OR  ","XOR ","NOT ","NOP ","NOP ","NOP ",
 		"TSET","TAND","TOR ","TXOR","TNOT","NOP ","NOP ","NOP "
 	};
+
 	static const char *const Commands[16] =
 	{
 		" ABRT"," ????"," ????"," ????","POINT"," PSET"," SRCH"," LINE",
@@ -2469,6 +2472,7 @@ static void ReportVdpCommand(register UINT8 Op)
 			VDP[45]&0x08? -NY:NY,
 			VDP[45]&0x70? " on ExtVRAM":""
 		));
+#endif
 }
 
 /** VDPDraw() ************************************************/

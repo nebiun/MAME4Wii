@@ -239,7 +239,8 @@ __extension__ typedef signed long long		INT64;
 #define LITTLE_ENDIANIZE_INT64(x)	(FLIPENDIAN_INT64(x))
 #endif /* LSB_FIRST */
 
-#ifdef OSD_MEMORY_BUFFERS
+#ifdef __WII__
+#ifndef _WII_MAIN_C_
 /* Wrappers */
 #ifdef malloc
 #undef malloc
@@ -263,6 +264,7 @@ extern void *_wii_malloc(size_t size, const char *src, int line);
 extern void _wii_free(void *addr, const char *src, int line);
 extern void *_wii_realloc(void *ptr, size_t size, const char *src, int line);
 extern void *_wii_calloc(size_t nelem, size_t elsize, const char *src, int line);
-#endif
+#endif /* _WII_MAIN_C_ */
+#endif /* __WII__ */
 
 #endif	/* __OSDCOMM_H__ */

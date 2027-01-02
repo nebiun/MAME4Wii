@@ -836,9 +836,9 @@ static png_error write_deflated_chunk(core_file *fp, UINT8 *data, UINT32 type, U
 	memset(&stream, 0, sizeof(stream));
 	stream.next_in = data;
 	stream.avail_in = length;
-    zerr = deflateInit(&stream, Z_BEST_COMPRESSION);
-    if (zerr != Z_OK)
-    	return PNGERR_COMPRESS_ERROR;
+	zerr = deflateInit(&stream, Z_BEST_COMPRESSION);
+	if (zerr != Z_OK)
+		return PNGERR_COMPRESS_ERROR;
 
 	/* now loop until we run out of data */
 	for ( ; ; )
@@ -1139,6 +1139,7 @@ png_error png_write_bitmap(core_file *fp, png_info *info, bitmap_t *bitmap, int 
 
 ********************************************************************************/
 
+#ifndef __WII__
 png_error mng_capture_start(core_file *fp, bitmap_t *bitmap, double rate)
 {
 	UINT8 mhdr[28];
@@ -1170,3 +1171,4 @@ png_error mng_capture_stop(core_file *fp)
 {
 	return write_chunk(fp, NULL, MNG_CN_MEND, 0);
 }
+#endif

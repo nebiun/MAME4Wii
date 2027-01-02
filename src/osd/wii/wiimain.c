@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <sys/time.h>
 #include <limits.h>
+#define _WII_MAIN_C_	/* Spegne la ridefinizione di malloc & co */
 #include "wiimame.h"
 #include "wiiaudio.h"
 #include "wiiinput.h"
@@ -260,6 +261,17 @@ static void wii_reset(unsigned int v,  void *p)
 		mame_schedule_exit(current_machine);
 }
 
+static void log_crash(void *param, const char *format, va_list args)
+{
+    const char *path = (const char *)param;
+    FILE *file = fopen(path, "a");
+
+    if (file != NULL) {
+		vfprintf(file, format, args);
+		fclose(file);
+	}
+}
+
 //============================================================
 //  main
 //============================================================
@@ -270,6 +282,7 @@ int main(int argc, char *argv[])
 	char *default_args[] = { (char *)"", NULL };
 	int ret;
 	const char *pwd = MAME4WII_HOME;
+	char crash_path[PATH_MAX];
 
 	if(argc == 0) {
 		if(argv == NULL)
@@ -314,6 +327,12 @@ int main(int argc, char *argv[])
 	
 	cli_info_listfull(NULL, "*");
 
+	if(argc > 1) {
+		snprintf(crash_path, sizeof(crash_path), "%s/%s/%s", pwd, MAME4WII_CRASHDIR, argv[1]);
+		unlink(crash_path);
+		mame_set_output_channel(OUTPUT_CHANNEL_ERROR, log_crash, crash_path, NULL, NULL);
+	}
+	
 	// cli_execute does the heavy lifting; if we have osd-specific options, we
 	// would pass them as the third parameter here
 	ret = cli_execute(argc, argv, wii_mame_options);
@@ -324,12 +343,9 @@ int main(int argc, char *argv[])
 	wii_shutdown_video();
 
 	if(argc > 1) {
-		char tmp_path[PATH_MAX];
-		
-		snprintf(tmp_path, sizeof(tmp_path), "%s/%s/%s", pwd, MAME4WII_CRASHDIR, argv[1]);
 		if(ret != 0) {
 			FILE *fp;
-			if( (fp = fopen(tmp_path,"w")) != NULL) {
+			if( (fp = fopen(crash_path,"a")) != NULL) {
 				const char *p;
 				
 				switch(ret) {
@@ -374,7 +390,7 @@ int main(int argc, char *argv[])
 			}
 		}
 		else {
-			unlink(tmp_path);
+			unlink(crash_path);
 		}
 				
 		args[0] = "menu";
@@ -743,6 +759,15 @@ void osd_customize_input_type_list(input_type_desc *typelist)
 			{
 			case 0:	
 				typedesc->seq[SEQ_TYPE_STANDARD].code[i++] = INPUT_CODE( DEVICE_CLASS_JOYSTICK, 3, ITEM_CLASS_SWITCH, ITEM_MODIFIER_NONE, ITEM_ID_BUTTON5);
+				typedesc->seq[SEQ_TYPE_STANDARD].code[i] = INTERNAL_CODE(0);
+				break;
+			}
+			break;
+		case IPT_UI_SNAPSHOT:
+			switch(typedesc->player)
+			{
+			case 0:
+				typedesc->seq[SEQ_TYPE_STANDARD].code[i++] = INPUT_CODE( DEVICE_CLASS_JOYSTICK, 0, ITEM_CLASS_SWITCH, ITEM_MODIFIER_NONE, ITEM_ID_BUTTON14);
 				typedesc->seq[SEQ_TYPE_STANDARD].code[i] = INTERNAL_CODE(0);
 				break;
 			}

@@ -157,20 +157,20 @@ then
 	# SNAPSHOT
 	rm -f ${hbc_mamesnap}/*
 	cp -f ${hbc_src}/nosnap.png ${hbc_mamesnap}/.
-
+	if [[ -d mame4wii_snap ]]
+	then
+		cp -f mame4wii_snap/* ${hbc_mamesnap}/.
+	fi
+	cd ${hbc_mamesnap}
+	rm -f "${cwd}/${hbc_home}/${hbc_appname}_snap.zip"
+	zip -r "${cwd}/${hbc_home}/${hbc_appname}_snap.zip" *.png
+	cd ${cwd}
+	
 	# BUILD APP ARCHIVE
 	cd ${hbc_home}
 	rm -f ${hbc_appname}-*.zip
 	zip -r "${hbc_appname}-${m4w_version}.zip" apps mame4wii
 	cd ${cwd}
 
-	if [[ -d mame4wii_snap ]]
-	then
-		cp -f mame4wii_snap/* ${hbc_mamesnap}/.
-		cd mame4wii_snap
-		rm -f "${cwd}/${hbc_home}/${hbc_appname}_snap.zip"
-		zip -r "${cwd}/${hbc_home}/${hbc_appname}_snap.zip" *.png
-		cd ${cwd}
-	fi
 fi
 exit 0
