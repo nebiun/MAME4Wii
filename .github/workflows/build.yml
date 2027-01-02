@@ -1,7 +1,15 @@
 name: MAME4Wii Build
 
 on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -68,3 +76,19 @@ jobs:
           name: MAME4Wii-build
           path: HBC/*.zip
           if-no-files-found: error
+      
+      - name: Install GitHub CLI
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          apt-get update
+          apt-get install -y gh
+          
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" HBC/*.zip \
+            --title "MAME4Wii ${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag
