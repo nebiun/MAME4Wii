@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: mame4wii-build
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -88,7 +92,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
           gh release create "${GITHUB_REF_NAME}" HBC/*.zip \
             --title "MAME4Wii ${GITHUB_REF_NAME}" \
             --generate-notes \
             --verify-tag
+
