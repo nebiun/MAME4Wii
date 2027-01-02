@@ -1,5 +1,5 @@
 #!/bin/bash
-# SETA e TAITO_SEIBU devono stare insieme perche` condividono driver
+# SETA and TAITO_SEIBU must be kept together because they share drivers.
 
 size=/c/devkitPro/devkitPPC/bin/powerpc-eabi-size.exe
 prj=powerpc-eabi-mame4wii
@@ -15,7 +15,7 @@ hbc_mamecrash="${hbc_mame}/crash"
 hbc_mamelogs="${hbc_mame}/logs"
 hbc_mameroms="${hbc_mame}/roms"
 hbc_mameother="${hbc_mame}/cfg ${hbc_mame}/nvram"
-m4w_version="1.36.0"
+m4w_version="1.36.1"
 elf_home="ELF"
 cwd=$(pwd)
 
